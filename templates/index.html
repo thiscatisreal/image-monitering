@@ -1,0 +1,540 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>이미지 모니터링 대시보드</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #c5a7f5 0%, #3e92ff 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+        
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+        }
+        
+        .header {
+            background: white;
+            padding: 30px;
+            border-radius: 15px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.2);
+            margin-bottom: 30px;
+            text-align: center;
+        }
+        
+        .header h1 {
+            color: #333;
+            font-size: 2.5em;
+            margin-bottom: 10px;
+        }
+        
+        .header p {
+            color: #666;
+            font-size: 1.1em;
+        }
+        
+        .status {
+            display: inline-block;
+            padding: 8px 16px;
+            background: #4CAF50;
+            color: white;
+            border-radius: 20px;
+            font-size: 0.9em;
+            margin-top: 10px;
+        }
+        
+        .status.offline {
+            background: #f44336;
+        }
+        
+        .gallery {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+            gap: 20px;
+        }
+        
+        .image-card {
+            background: white;
+            border-radius: 15px;
+            overflow: hidden;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.2);
+            transition: transform 0.3s, box-shadow 0.3s;
+        }
+        
+        .image-card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 10px 25px rgba(0,0,0,0.3);
+        }
+        
+        .image-card img {
+            width: 100%;
+            height: 250px;
+            object-fit: cover;
+            display: block;
+            cursor: pointer;
+            transition: opacity 0.3s;
+        }
+        
+        .image-card img:hover {
+            opacity: 0.9;
+        }
+        
+        .image-info {
+            padding: 15px;
+        }
+        
+        .image-info h3 {
+            color: #333;
+            font-size: 1.1em;
+            margin-bottom: 8px;
+            word-break: break-all;
+        }
+        
+        .image-meta {
+            color: #666;
+            font-size: 0.85em;
+            display: flex;
+            justify-content: space-between;
+            margin-top: 10px;
+        }
+        
+        .food-info {
+            margin-top: 10px;
+            padding: 10px;
+            background: #f5f5f5;
+            border-radius: 8px;
+            border-left: 3px solid #667eea;
+        }
+        
+        .food-info .code {
+            font-size: 0.9em;
+            color: #666;
+            margin-bottom: 5px;
+        }
+        
+        .food-info .name {
+            font-size: 1.1em;
+            font-weight: bold;
+            color: #333;
+        }
+        
+        .food-info .no-data {
+            font-size: 0.85em;
+            color: #999;
+            font-style: italic;
+        }
+        
+        .empty-state {
+            text-align: center;
+            padding: 60px 20px;
+            background: white;
+            border-radius: 15px;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.2);
+        }
+        
+        .empty-state p {
+            color: #666;
+            font-size: 1.2em;
+        }
+        
+        .loading {
+            text-align: center;
+            padding: 40px;
+            color: white;
+            font-size: 1.2em;
+        }
+        
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+        
+        .spinner {
+            border: 4px solid rgba(255,255,255,0.3);
+            border-top: 4px solid white;
+            border-radius: 50%;
+            width: 40px;
+            height: 40px;
+            animation: spin 1s linear infinite;
+            margin: 20px auto;
+        }
+        
+        /* 모달 스타일 */
+        .modal {
+            display: none;
+            position: fixed;
+            z-index: 1000;
+            left: 0;
+            top: 0;
+            width: 100%;
+            height: 100%;
+            background-color: rgba(0, 0, 0, 0.9);
+            animation: fadeIn 0.3s;
+        }
+        
+        .modal.active {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+        
+        @keyframes fadeIn {
+            from { opacity: 0; }
+            to { opacity: 1; }
+        }
+        
+        .modal-content {
+            position: relative;
+            max-width: 90%;
+            max-height: 90%;
+            margin: auto;
+            animation: zoomIn 0.3s;
+        }
+        
+        @keyframes zoomIn {
+            from { transform: scale(0.8); opacity: 0; }
+            to { transform: scale(1); opacity: 1; }
+        }
+        
+        .modal-content img {
+            max-width: 100%;
+            max-height: 90vh;
+            object-fit: contain;
+            border-radius: 10px;
+            box-shadow: 0 10px 50px rgba(0,0,0,0.5);
+        }
+        
+        .modal-close {
+            position: absolute;
+            top: -40px;
+            right: 0;
+            color: #fff;
+            font-size: 40px;
+            font-weight: bold;
+            cursor: pointer;
+            transition: transform 0.2s;
+            line-height: 1;
+            width: 40px;
+            height: 40px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+        
+        .modal-close:hover {
+            transform: scale(1.2);
+        }
+        
+        .modal-info {
+            position: absolute;
+            bottom: -50px;
+            left: 0;
+            right: 0;
+            color: #fff;
+            text-align: center;
+            font-size: 14px;
+            background: rgba(0, 0, 0, 0.8);
+            padding: 15px 20px;
+            border-radius: 10px;
+            max-width: 90%;
+            margin: 0 auto;
+        }
+        
+        .modal-info .filename {
+            font-weight: bold;
+            margin-bottom: 10px;
+            font-size: 16px;
+        }
+        
+        .modal-info .code-info {
+            margin: 8px 0;
+            color: #ccc;
+            font-size: 13px;
+        }
+        
+        .modal-info .name-info {
+            margin: 5px 0;
+            font-weight: 500;
+            color: #fff;
+            font-size: 14px;
+        }
+        
+        .modal-info .meta-info {
+            margin-top: 12px;
+            padding-top: 12px;
+            border-top: 1px solid rgba(255, 255, 255, 0.2);
+            color: #aaa;
+            font-size: 12px;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>이미지 모니터링 대시보드</h1>
+            <p>서버에서 업로드된 이미지를 실시간으로 확인합니다.</p>
+            <div class="status" id="status">연결됨</div>
+        </div>
+        
+        <div id="gallery-container">
+            <div class="loading">
+                <div class="spinner"></div>
+                <p>이미지를 불러오는 중...</p>
+            </div>
+        </div>
+    </div>
+    
+    <!-- 이미지 모달 -->
+    <div id="imageModal" class="modal">
+        <div class="modal-content">
+            <span class="modal-close">&times;</span>
+            <img id="modalImage" src="" alt="">
+            <div class="modal-info">
+                <div class="filename" id="modalFilename"></div>
+                <div id="modalMeta"></div>
+            </div>
+        </div>
+    </div>
+    
+    <script>
+        let currentImages = new Set();
+        let imageDataMap = new Map(); // 이미지 데이터를 저장할 맵
+        
+        function formatFileSize(bytes) {
+            if (bytes === 0) return '0 Bytes';
+            const k = 1024;
+            const sizes = ['Bytes', 'KB', 'MB', 'GB'];
+            const i = Math.floor(Math.log(bytes) / Math.log(k));
+            return Math.round(bytes / Math.pow(k, i) * 100) / 100 + ' ' + sizes[i];
+        }
+        
+        function formatDate(dateString) {
+            const date = new Date(dateString);
+            return date.toLocaleString('ko-KR');
+        }
+        
+        function renderImages(images) {
+            const container = document.getElementById('gallery-container');
+            
+            console.log('렌더링할 이미지 수:', images ? images.length : 0, images);
+            
+            if (!images || images.length === 0) {
+                container.innerHTML = `
+                    <div class="empty-state">
+                        <p>📭 아직 이미지가 없습니다</p>
+                        <p style="margin-top: 10px; font-size: 0.9em;">서버에 이미지가 업로드되면 자동으로 표시됩니다.</p>
+                        <p style="margin-top: 10px; font-size: 0.85em; color: #999;">어제와 오늘의 이미지만 표시됩니다.</p>
+                    </div>
+                `;
+                return;
+            }
+            
+            let html = '<div class="gallery">';
+            
+            images.forEach(image => {
+                let foodInfoHtml = '';
+                
+                if (image.codes && image.codes.length > 0) {
+                    const codesStr = image.codes.join(', ');
+                    let namesHtml = '';
+                    
+                    if (image.food_names && image.food_names.length > 0) {
+                        namesHtml = image.food_names.map(name => 
+                            `<div class="name">${name}</div>`
+                        ).join('');
+                    } else {
+                        namesHtml = '<div class="no-data">DB에서 이름을 찾을 수 없습니다</div>';
+                    }
+                    
+                    foodInfoHtml = `
+                        <div class="food-info">
+                            <div class="code">코드: ${codesStr}</div>
+                            ${namesHtml}
+                        </div>
+                    `;
+                } else {
+                    foodInfoHtml = '<div class="food-info"><div class="no-data">XML 파일 또는 코드 정보 없음</div></div>';
+                }
+                
+                // 이미지 데이터를 맵에 저장
+                imageDataMap.set(image.name, {
+                    codes: image.codes || [],
+                    food_names: image.food_names || []
+                });
+                
+                html += `
+                    <div class="image-card">
+                        <img src="/images/${encodeURIComponent(image.name)}" 
+                             alt="${image.name}"
+                             onclick="openModal('${encodeURIComponent(image.name)}', '${image.name.replace(/'/g, "\\'")}', ${image.size}, '${image.modified}')"
+                             onerror="this.src='data:image/svg+xml,%3Csvg xmlns=\\'http://www.w3.org/2000/svg\\' width=\\'300\\' height=\\'250\\'%3E%3Crect fill=\\'%23ddd\\' width=\\'300\\' height=\\'250\\'/%3E%3Ctext fill=\\'%23999\\' font-family=\\'sans-serif\\' font-size=\\'14\\' x=\\'50%25\\' y=\\'50%25\\' text-anchor=\\'middle\\' dominant-baseline=\\'middle\\'%3E이미지 로드 실패%3C/text%3E%3C/svg%3E'">
+                        <div class="image-info">
+                            <h3>${image.name}</h3>
+                            ${foodInfoHtml}
+                            <div class="image-meta">
+                                <span>${formatFileSize(image.size)}</span>
+                                <span>${formatDate(image.modified)}</span>
+                            </div>
+                        </div>
+                    </div>
+                `;
+            });
+            
+            html += '</div>';
+            container.innerHTML = html;
+        }
+        
+        let isInitialLoad = true;
+        
+        function checkForNewImages(images) {
+            // 초기 로드 시에는 항상 렌더링
+            if (isInitialLoad) {
+                currentImages = new Set(images.map(img => img.name));
+                renderImages(images);
+                isInitialLoad = false;
+                return;
+            }
+            
+            // 이후에는 변경사항이 있을 때만 렌더링
+            const newImageNames = new Set(images.map(img => img.name));
+            const hasNewImages = images.length !== currentImages.size || 
+                               [...newImageNames].some(name => !currentImages.has(name));
+            
+            if (hasNewImages) {
+                currentImages = newImageNames;
+                renderImages(images);
+                // 새 이미지가 있으면 페이지 상단으로 스크롤
+                if (images.length > 0 && !currentImages.has(images[0].name)) {
+                    window.scrollTo({ top: 0, behavior: 'smooth' });
+                }
+            }
+        }
+        
+        async function loadImages() {
+            try {
+                const response = await fetch('/api/images');
+                
+                if (!response.ok) {
+                    throw new Error(`HTTP error! status: ${response.status}`);
+                }
+                
+                const data = await response.json();
+                
+                // 에러 응답 체크
+                if (data.error) {
+                    console.error('서버 오류:', data.error);
+                    document.getElementById('status').textContent = '서버 오류';
+                    document.getElementById('status').classList.add('offline');
+                    return;
+                }
+                
+                const images = Array.isArray(data) ? data : [];
+                console.log('API에서 받은 이미지:', images.length, '개');
+                checkForNewImages(images);
+                document.getElementById('status').textContent = '연결됨';
+                document.getElementById('status').classList.remove('offline');
+            } catch (error) {
+                console.error('이미지 로드 실패:', error);
+                document.getElementById('status').textContent = '연결 끊김';
+                document.getElementById('status').classList.add('offline');
+                
+                // 에러 시에도 빈 상태 표시
+                if (isInitialLoad) {
+                    const container = document.getElementById('gallery-container');
+                    container.innerHTML = `
+                        <div class="empty-state">
+                            <p>⚠️ 연결 오류</p>
+                            <p style="margin-top: 10px; font-size: 0.9em;">서버에 연결할 수 없습니다. 잠시 후 다시 시도해주세요.</p>
+                        </div>
+                    `;
+                    isInitialLoad = false;
+                }
+            }
+        }
+        
+        // 모달 관련 함수
+        function openModal(imageName, displayName, fileSize, modified) {
+            const modal = document.getElementById('imageModal');
+            const modalImg = document.getElementById('modalImage');
+            const modalFilename = document.getElementById('modalFilename');
+            const modalMeta = document.getElementById('modalMeta');
+            
+            modalImg.src = `/images/${imageName}`;
+            modalFilename.textContent = displayName;
+            
+            // 저장된 이미지 데이터에서 코드와 이름 가져오기
+            const imageData = imageDataMap.get(displayName);
+            let infoHtml = '';
+            
+            if (imageData && imageData.codes && imageData.codes.length > 0) {
+                const codesStr = imageData.codes.join(', ');
+                infoHtml += `<div class="code-info">코드: ${codesStr}</div>`;
+                
+                if (imageData.food_names && imageData.food_names.length > 0) {
+                    imageData.food_names.forEach(name => {
+                        if (name) {
+                            infoHtml += `<div class="name-info">${name}</div>`;
+                        }
+                    });
+                } else {
+                    infoHtml += `<div class="name-info" style="color: #999; font-style: italic;">DB에서 이름을 찾을 수 없습니다</div>`;
+                }
+            } else {
+                infoHtml += `<div class="code-info" style="color: #999; font-style: italic;">XML 파일 또는 코드 정보 없음</div>`;
+            }
+            
+            infoHtml += `<div class="meta-info">${formatFileSize(fileSize)} • ${formatDate(modified)}</div>`;
+            
+            modalMeta.innerHTML = infoHtml;
+            
+            modal.classList.add('active');
+            document.body.style.overflow = 'hidden'; // 스크롤 방지
+        }
+        
+        function closeModal() {
+            const modal = document.getElementById('imageModal');
+            modal.classList.remove('active');
+            document.body.style.overflow = 'auto'; // 스크롤 복원
+        }
+        
+        // 모달 닫기 이벤트
+        document.addEventListener('DOMContentLoaded', function() {
+            const modal = document.getElementById('imageModal');
+            const closeBtn = document.querySelector('.modal-close');
+            
+            closeBtn.addEventListener('click', closeModal);
+            
+            // 모달 배경 클릭 시 닫기
+            modal.addEventListener('click', function(e) {
+                if (e.target === modal) {
+                    closeModal();
+                }
+            });
+            
+            // ESC 키로 닫기
+            document.addEventListener('keydown', function(e) {
+                if (e.key === 'Escape' && modal.classList.contains('active')) {
+                    closeModal();
+                }
+            });
+        });
+        
+        // 초기 로드
+        loadImages();
+        
+        // 3초마다 자동 새로고침
+        setInterval(loadImages, 3000);
+    </script>
+</body>
+</html>
+
